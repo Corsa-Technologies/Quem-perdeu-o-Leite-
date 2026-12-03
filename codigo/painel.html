@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rastreio de contaminação | Bacia Leiteira</title>
+<style>
+@font-face {
+  font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(data:font/woff2;base64,__FONTE__) format("woff2");
+}
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #F2F4F8; --surface: #FFFFFF; --surface-2: #F7F8FB; --ink: #151B26; --muted: #5A6475; --line: #DDE2EA; --line-forte: #C5CCD8;
+  --barra: #1F1133; --barra-ink: #FFFFFF; --barra-muted: #C2B5D6; --barra-linha: #3B2A55;
+  --marca: #5E2CA5; --sobre-marca: #FFFFFF; --marca-fraco: #F0E9FA; --marca-texto: #4B2187;
+  --salvo: #7A5C00; --salvo-fundo: #FFF4CC; --salvo-marca: #DDA800;
+  --via-tanque: #3F1A72; --via-caminhao: #7442BE; --via-silo: #B79BE3; --via-v2: #B3306F; --via-s2: #E9A9CB;
+  --erro: #9B1C3C; --erro-fundo: #FCEBEF; --erro-linha: #F2BCC8;
+  --sombra: 0 1px 2px rgba(21, 27, 38, .05);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1117; --surface: #151A23; --surface-2: #1A202B; --ink: #E8ECF2; --muted: #98A2B1; --line: #252C39; --line-forte: #354052;
+    --barra: #140A22; --barra-linha: #2A1D40;
+    --marca: #B696EC; --sobre-marca: #1A0B2B; --marca-fraco: #241A36; --marca-texto: #C9AFF2;
+    --salvo: #F2CE4A; --salvo-fundo: #2E270B; --salvo-marca: #DDA800;
+    --via-tanque: #5B2C97; --via-caminhao: #8650C4;
+    --erro: #FF9DB3; --erro-fundo: #33121C; --erro-linha: #5A2434;
+    --sombra: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1117; --surface: #151A23; --surface-2: #1A202B; --ink: #E8ECF2; --muted: #98A2B1; --line: #252C39; --line-forte: #354052;
+  --barra: #140A22; --barra-linha: #2A1D40;
+  --marca: #B696EC; --sobre-marca: #1A0B2B; --marca-fraco: #241A36; --marca-texto: #C9AFF2;
+  --salvo: #F2CE4A; --salvo-fundo: #2E270B; --salvo-marca: #DDA800;
+  --via-tanque: #5B2C97; --via-caminhao: #8650C4;
+  --erro: #FF9DB3; --erro-fundo: #33121C; --erro-linha: #5A2434;
+  --sombra: none; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+  font-family: "Archivo", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-size: .9375rem; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+[hidden] { display: none !important; }
+svg.ic { width: 1.125rem; height: 1.125rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Barra superior */
+.barra { background: var(--barra); color: var(--barra-ink); border-bottom: 1px solid var(--barra-linha); }
+.barra-dentro { max-width: 82rem; margin: 0 auto; padding: .75rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+.selo { width: 2.25rem; height: 2.25rem; border-radius: 8px; background: #7B4BD0; display: grid; place-items: center; flex: none; }
+.selo svg { width: 1.3rem; height: 1.3rem; stroke: #fff; }
+.marca-nome { font-weight: 700; font-stretch: 110%; font-size: 1.0625rem; line-height: 1.2; }
+.marca-sub { color: var(--barra-muted); font-size: .8125rem; }
+.barra-acoes { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.periodo { color: var(--barra-muted); font-size: .8125rem; margin-right: .5rem; }
+.botao-barra {
+  display: inline-flex; align-items: center; gap: .4rem; background: transparent; color: var(--barra-ink);
+  border: 1px solid var(--barra-linha); border-radius: 6px; padding: .4rem .7rem; min-height: 2.25rem; cursor: pointer; font-size: .875rem;
+}
+.botao-barra:hover { background: rgba(255, 255, 255, .08); }
+
+main { max-width: 82rem; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; }
+.cartao { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--sombra); }
+.cartao-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0; }
+.cartao-titulo h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.cartao-titulo p { margin: 0; color: var(--muted); font-size: .8125rem; text-align: right; }
+.cartao-corpo { padding: 1rem 1.25rem 1.25rem; }
+
+/* Consulta */
+.consulta { display: grid; grid-template-columns: minmax(11rem, 1.3fr) minmax(10rem, 1fr) auto 1px minmax(13rem, 1.5fr); gap: .75rem 1rem; align-items: end; padding: 1rem 1.25rem 1.15rem; }
+.campo label { display: block; font-size: .8125rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+.campo input, .campo select, .busca input {
+  width: 100%; background: var(--surface); border: 1px solid var(--line-forte); border-radius: 6px; padding: .5rem .7rem; min-height: 2.5rem;
+}
+.divisor { align-self: stretch; background: var(--line); }
+.primario {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem; font-weight: 700; color: var(--sobre-marca); background: var(--marca);
+  border: 0; border-radius: 6px; padding: .5rem 1.25rem; min-height: 2.5rem; cursor: pointer;
+}
+.primario:hover { filter: brightness(1.08); }
+
+/* Aviso */
+.aviso { margin-top: 1rem; background: var(--erro-fundo); border: 1px solid var(--erro-linha); color: var(--erro); border-radius: 10px; padding: 1rem 1.25rem; }
+.aviso p { margin: 0; font-weight: 600; }
+.aviso .sugestoes { margin-top: .75rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; color: var(--ink); }
+.secundario {
+  display: inline-flex; align-items: center; gap: .4rem; background: var(--surface); color: var(--ink); font-weight: 600;
+  border: 1px solid var(--line-forte); border-radius: 6px; padding: .4rem .8rem; min-height: 2.25rem; cursor: pointer; font-size: .875rem;
+}
+.secundario:hover { background: var(--surface-2); }
+
+/* Cabeçalho do evento */
+.evento { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1.5rem 0 1rem; }
+.evento h1 { margin: 0; font-size: 1.5rem; font-weight: 700; font-stretch: 108%; letter-spacing: -.01em; line-height: 1.2; }
+.evento h1 span { font-weight: 400; color: var(--muted); }
+.evento .quando { color: var(--muted); }
+.etiqueta { display: inline-flex; align-items: center; gap: .4rem; font-size: .8125rem; font-weight: 600; border-radius: 999px; padding: .2rem .7rem; background: var(--marca-fraco); color: var(--marca-texto); }
+.etiqueta.neutra { background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.etiqueta i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+
+/* Indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.indicador { padding: 1rem 1.25rem 1.1rem; }
+.indicador .rotulo { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.indicador .valor { font-size: 1.875rem; font-weight: 700; font-stretch: 104%; letter-spacing: -.02em; line-height: 1.2; margin-top: .35rem; white-space: nowrap; }
+.indicador .valor small { font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.indicador .detalhe { color: var(--muted); font-size: .8125rem; margin-top: .2rem; }
+.indicador.bonus { border-left: 4px solid var(--via-v2); }
+.indicador.bonus.vazio .valor { font-size: 1.25rem; line-height: 1.8; color: var(--muted); }
+
+.grade { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+.grade > * { min-width: 0; }
+.col-12 { grid-column: span 12; } .col-5 { grid-column: span 5; } .col-7 { grid-column: span 7; }
+
+/* Caminho */
+.fluxo { display: flex; align-items: stretch; gap: 0; }
+.no { flex: 1 1 0; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: .85rem 1rem; background: var(--surface-2); border-top: 4px solid var(--cor); }
+.no .tipo { display: flex; align-items: center; gap: .4rem; font-size: .8125rem; font-weight: 600; color: var(--muted); }
+.no .id { font-size: 1.125rem; font-weight: 700; margin-top: .15rem; }
+.no .sub { color: var(--muted); font-size: .8125rem; }
+.no .mais { margin-top: .6rem; font-weight: 700; }
+.no .vol { color: var(--muted); font-size: .8125rem; }
+.seta { flex: none; width: 2.25rem; display: grid; place-items: center; color: var(--line-forte); }
+.seta svg { width: 1.4rem; height: 1.4rem; stroke-width: 2; }
+.no.bonus { background: var(--surface); border-style: dashed; border-top-style: solid; }
+
+/* Distribuição */
+.pilha { display: flex; height: 1.25rem; border-radius: 4px; overflow: hidden; background: var(--line); }
+.pilha span { display: block; min-width: 2px; }
+.legenda { width: 100%; border-collapse: collapse; margin-top: .9rem; }
+.legenda th { font-size: .75rem; font-weight: 600; color: var(--muted); text-align: right; padding: .25rem 0 .35rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.legenda th:first-child { text-align: left; padding-left: 0; }
+.legenda td { padding: .45rem 0 .45rem .75rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.legenda td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+.legenda tr:last-child td { border-bottom: 0; font-weight: 700; }
+.amostra { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .5rem; vertical-align: baseline; }
+
+/* Linha do tempo do silo */
+.silo-bloco + .silo-bloco { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed var(--line-forte); }
+.silo-nome { font-weight: 700; margin-bottom: .2rem; }
+.silo-nome span { font-weight: 400; color: var(--muted); }
+.tempo { position: relative; height: 3.4rem; margin: .5rem .6rem 0; }
+.tempo .trilho { position: absolute; left: 0; right: 0; top: 1.05rem; height: 4px; border-radius: 2px; background: var(--salvo-marca); opacity: .55; }
+.tempo .zona { position: absolute; right: 0; top: .3rem; height: 1.9rem; background: var(--marca-fraco); border-left: 2px solid var(--marca); border-radius: 0 4px 4px 0; }
+.tempo .zona-trilho { position: absolute; right: 0; top: 1.05rem; height: 4px; background: var(--marca); border-radius: 0 2px 2px 0; }
+.tempo .ponto { position: absolute; top: 1.175rem; width: .85rem; height: .85rem; margin: -.425rem 0 0 -.425rem; border-radius: 50%; border: 2px solid var(--surface); }
+.tempo .ponto.salva { background: var(--salvo-marca); }
+.tempo .ponto.atingida { background: var(--marca); }
+.tempo .ponto.suja { background: var(--marca); width: 1.25rem; height: 1.25rem; margin: -.625rem 0 0 -.625rem; box-shadow: 0 0 0 3px var(--marca-fraco), 0 0 0 4px var(--marca); z-index: 1; }
+.tempo .marca-hora { position: absolute; top: 2.45rem; transform: translateX(-50%); font-size: .75rem; color: var(--muted); }
+.tempo-legenda { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .8125rem; color: var(--muted); margin: .15rem 0 .75rem; }
+.tempo-legenda i { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .4rem; }
+.descargas { width: 100%; border-collapse: collapse; }
+.descargas th { font-size: .75rem; font-weight: 600; color: var(--muted); text-align: left; padding: .3rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.descargas td { padding: .4rem .6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.descargas tr:last-child td { border-bottom: 0; }
+.descargas .num { text-align: right; }
+.descargas tr.suja td { background: var(--marca-fraco); font-weight: 600; }
+.situacao { display: inline-flex; align-items: center; gap: .4rem; font-size: .8125rem; font-weight: 600; }
+.situacao i { width: .55rem; height: .55rem; border-radius: 50%; }
+.situacao.salva { color: var(--salvo); } .situacao.salva i { background: var(--salvo-marca); }
+.situacao.atingida, .situacao.suja { color: var(--marca-texto); } .situacao.atingida i, .situacao.suja i { background: var(--marca); }
+
+/* Tabela */
+.ferramentas { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
+.ferramentas h2 { margin: 0 .5rem 0 0; font-size: 1rem; font-weight: 700; }
+.filtros { display: flex; flex-wrap: wrap; gap: .4rem; }
+.filtros button { background: transparent; border: 1px solid var(--line-forte); border-radius: 999px; padding: .25rem .8rem; min-height: 2.1rem; cursor: pointer; font-size: .875rem; }
+.filtros button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.busca { position: relative; margin-left: auto; width: min(16rem, 100%); }
+.busca svg { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.busca input { padding-left: 2.2rem; min-height: 2.25rem; }
+.rolagem { overflow-x: auto; }
+table.lista { border-collapse: collapse; width: 100%; min-width: 52rem; }
+.lista th, .lista td { text-align: left; padding: .6rem 1.25rem; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+.lista thead th { background: var(--surface-2); font-size: .8125rem; font-weight: 600; color: var(--muted); padding: 0; }
+.lista thead th > span { display: block; padding: .55rem 1.25rem; }
+.lista thead button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .35rem; width: 100%; padding: .55rem 1.25rem; cursor: pointer; }
+.lista thead th.num button { justify-content: flex-end; }
+.lista thead button:hover { color: var(--ink); }
+.lista thead button:focus-visible { outline: 2px solid var(--marca); outline-offset: -2px; }
+.lista thead .ord { width: .6rem; font-size: .7rem; opacity: .35; }
+.lista thead th[aria-sort] .ord { opacity: 1; color: var(--marca-texto); }
+.lista .num { text-align: right; }
+.lista tbody tr:hover td { background: var(--surface-2); }
+.lista .cod { font-weight: 700; margin-right: .6rem; }
+.lista .nome { color: var(--muted); }
+.lista tfoot td { font-weight: 700; border-bottom: 0; background: var(--surface-2); }
+.lista tfoot tr:first-child td { border-top: 1px solid var(--line-forte); }
+.parte { display: inline-flex; align-items: center; gap: .5rem; justify-content: flex-end; }
+.parte b { display: block; width: 4rem; height: .4rem; border-radius: 2px; background: var(--line); overflow: hidden; }
+.parte b i { display: block; height: 100%; background: var(--marca); }
+.via { display: inline-block; font-size: .75rem; font-weight: 700; padding: .12rem .55rem; border-radius: 4px; }
+.via-origem { background: var(--ink); color: var(--surface); }
+.via-tanque { background: var(--via-tanque); color: #fff; }
+.via-caminhao { background: var(--via-caminhao); color: #fff; }
+.via-silo { background: var(--via-silo); color: #24103D; }
+.via-viagem2 { background: var(--via-v2); color: #fff; }
+.via-silo2 { background: var(--via-s2); color: #3D0F26; }
+.vazio-tabela { padding: 2rem 1.25rem; color: var(--muted); text-align: center; }
+.rodape-tabela { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding: .75rem 1.25rem; color: var(--muted); font-size: .8125rem; border-top: 1px solid var(--line); }
+
+footer { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; color: var(--muted); font-size: .8125rem; }
+footer div { padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: 10px; }
+footer strong { display: block; color: var(--ink); font-size: .8125rem; margin-bottom: .25rem; }
+footer .ok { color: var(--marca-texto); font-weight: 600; }
+
+@media (max-width: 68rem) {
+  .indicadores { grid-template-columns: repeat(2, 1fr); }
+  .col-5, .col-7 { grid-column: span 12; }
+  .fluxo { flex-direction: column; }
+  .seta { width: auto; height: 1.75rem; } .seta svg { transform: rotate(90deg); }
+  footer { grid-template-columns: 1fr; }
+}
+@media (max-width: 52rem) {
+  .consulta { grid-template-columns: 1fr 1fr; }
+  .consulta .primario, .consulta .campo.atalho { grid-column: 1 / -1; }
+  .divisor { display: none; }
+  .periodo { display: none; }
+  .busca { margin-left: 0; width: 100%; }
+}
+@media (max-width: 34rem) {
+  main, .barra-dentro { padding-left: 1rem; padding-right: 1rem; }
+  .indicadores, .consulta { grid-template-columns: 1fr; }
+  .botao-barra span { display: none; }
+  .evento h1 { font-size: 1.25rem; }
+}
+@media print {
+  :root { --bg: #fff; --sombra: none; }
+  .barra-acoes, .consulta, .busca, #exportar { display: none !important; }
+  .cartao, .no, footer div { break-inside: avoid; }
+  .rolagem { overflow: visible; } table.lista { min-width: 0; font-size: .75rem; }
+  .lista th, .lista td { padding: .3rem .5rem; }
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="barra-dentro">
+    <div class="selo" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5a6 6 0 0 1-12 0C6 10.4 8.5 7.2 12 3z"/></svg></div>
+    <div>
+      <div class="marca-nome">Rastreio de contaminação</div>
+      <div class="marca-sub">Cooperativa da Bacia Leiteira</div>
+    </div>
+    <div class="barra-acoes">
+      <span class="periodo" id="periodo"></span>
+      <button class="botao-barra" id="tema" type="button" aria-label="Alternar tema claro e escuro"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Tema</span></button>
+      <button class="botao-barra" id="imprimir" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg><span>Imprimir</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <form class="cartao consulta" id="consulta" autocomplete="off">
+    <div class="campo">
+      <label for="fazenda">Fazenda que acusou</label>
+      <input id="fazenda" list="lista-fazendas" placeholder="F0150" required>
+      <datalist id="lista-fazendas"></datalist>
+    </div>
+    <div class="campo">
+      <label for="data">Data da coleta</label>
+      <input id="data" type="date" required>
+    </div>
+    <button class="primario" type="submit"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Rastrear</button>
+    <div class="divisor" aria-hidden="true"></div>
+    <div class="campo atalho">
+      <label for="evento">Eventos registrados</label>
+      <select id="evento"><option value="">Escolher evento</option></select>
+    </div>
+  </form>
+
+  <div id="aviso" class="aviso" role="alert" hidden></div>
+  <div id="resultado" aria-live="polite" hidden></div>
+
+  <footer id="rodape"></footer>
+</main>
+
+<script type="application/json" id="dados">__DADOS__</script>
+<script>
+__CORE__
+
+/* ===== Interface ===== */
+const NOME_VIA = { origem: 'Origem', tanque: 'Mesmo tanque', caminhao: 'Mesmo caminhão', silo: 'Mesmo silo', viagem2: '2ª viagem sem lavagem', silo2: 'Silo da 2ª viagem' };
+const COR_VIA = { tanque: 'var(--via-tanque)', caminhao: 'var(--via-caminhao)', silo: 'var(--via-silo)', viagem2: 'var(--via-v2)', silo2: 'var(--via-s2)' };
+const ICONE = {
+  tanque: '<svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/></svg>',
+  caminhao: '<svg class="ic" viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  silo: '<svg class="ic" viewBox="0 0 24 24"><path d="M6 21V8a6 6 0 0 1 12 0v13zM6 12h12M6 16h12"/></svg>',
+  seta: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></svg>',
+  fazenda: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 21V10l6-5 6 5v11M9 21v-6h0M15 21V8h6v13M2 21h20"/></svg>',
+  gota: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.4 6 10.5a6 6 0 0 1-12 0C6 10.4 8.5 7.2 12 3z"/></svg>',
+  moeda: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.3c-.5-.8-1.4-1.3-2.6-1.3-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2 2.7.8 2.7 2-1.2 2-2.7 2c-1.2 0-2.2-.5-2.7-1.3M12 6.5v11"/></svg>',
+  repetir: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>',
+  busca: '<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
+  baixar: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/></svg>',
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const int = n => Math.round(n).toLocaleString('pt-BR');
+const litros = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const reais = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const pct = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+const dataBR = iso => iso.split('-').reverse().join('/');
+const faz = n => n === 1 ? '1 fazenda' : int(n) + ' fazendas';
+const minutos = hhmm => parseInt(hhmm.slice(0, 2), 10) * 60 + parseInt(hhmm.slice(3, 5), 10);
+
+const base = montarBase(JSON.parse($('dados').textContent));
+let atual = null;
+const tabela = { filtro: 'todas', busca: '', coluna: null, sentido: 1 };
+
+function normalizarFazenda(txt) {
+  const m = /f?\s*(\d{1,4})/i.exec(txt || '');
+  return m ? 'F' + m[1].padStart(4, '0') : (txt || '').trim().toUpperCase();
+}
+
+function preencherControles() {
+  const ids = [...base.fazendas.keys()].sort();
+  $('lista-fazendas').innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(base.fazendas.get(id).nome_fazenda)}</option>`).join('');
+  $('data').min = base.parametros.periodo_inicio; $('data').max = base.parametros.periodo_fim;
+  $('periodo').textContent = `Base de ${dataBR(base.parametros.periodo_inicio)} a ${dataBR(base.parametros.periodo_fim)}`;
+  $('evento').insertAdjacentHTML('beforeend', base.eventos.map(e =>
+    `<option value="${esc(e.evento_id)}">${esc(e.evento_id)}: ${esc(e.fazenda_id)} em ${dataBR(e.data_deteccao)}, ${esc(e.principio_ativo)}</option>`).join(''));
+}
+
+function avisar(html) { $('resultado').hidden = true; $('aviso').innerHTML = html; $('aviso').hidden = false; }
+
+function consultar(fazendaId, data) {
+  $('fazenda').value = fazendaId; $('data').value = data;
+  const ev = base.eventos.find(e => e.fazenda_id === fazendaId && e.data_deteccao === data);
+  $('evento').value = ev ? ev.evento_id : '';
+  if (!base.fazendas.has(fazendaId)) {
+    const ids = [...base.fazendas.keys()].sort();
+    return avisar(`<p>Não existe a fazenda ${esc(fazendaId)} na base. Os códigos vão de ${ids[0]} a ${ids[ids.length - 1]}.</p>`);
+  }
+  const r = rastrear(base, fazendaId, data);
+  if (!r) {
+    const dias = base.diasDaFazenda.get(fazendaId) || [];
+    const prox = [...dias.filter(d => d < data).slice(-1), ...dias.filter(d => d > data).slice(0, 1)];
+    return avisar(`<p>${esc(fazendaId)} não entregou leite em ${dataBR(data)}, então não há o que rastrear nesse dia.</p>` +
+      (prox.length ? `<div class="sugestoes"><span>Entregas mais próximas:</span>${prox.map(d => `<button class="secundario" type="button" data-ir="${d}">${dataBR(d)}</button>`).join('')}</div>` : ''));
+  }
+  $('aviso').hidden = true;
+  atual = r; tabela.filtro = 'todas'; tabela.busca = ''; tabela.coluna = null; tabela.sentido = 1;
+  desenhar();
+}
+
+/* ---- Blocos do resultado ---- */
+function cabecalhoHTML(r) {
+  const nome = base.fazendas.get(r.fazendaId).nome_fazenda;
+  const selo = r.evento
+    ? `<span class="etiqueta"><i></i>Evento ${esc(r.evento.evento_id)}, ${esc(r.evento.principio_ativo)}</span>`
+    : `<span class="etiqueta neutra">Consulta sem evento registrado</span>`;
+  return `<div class="evento"><h1>${esc(r.fazendaId)} <span>${esc(nome)}</span></h1><span class="quando">Coleta de ${dataBR(r.data)}</span>${selo}</div>`;
+}
+
+function motivoSemBonus(r) {
+  const outras = (base.porCaminhaoDia.get(r.carga.caminhao_id + '|' + r.carga.data) || []).filter(g => g.viagem > r.carga.viagem);
+  return outras.length ? `Caminhão ${esc(r.carga.caminhao_id)} foi lavado antes da viagem seguinte` : `Caminhão ${esc(r.carga.caminhao_id)} não fez outra viagem depois desta`;
+}
+
+function indicadoresHTML(r) {
+  const n = r.nivel2, v = r.porVia;
+  const maisL = r.total.litros - n.litros, maisR = Math.round((r.total.reais - n.reais) * 100) / 100;
+  const partes = [`${r.nivel1.fazendas} no tanque`, `${v.caminhao.fazendas} no caminhão`, `${v.silo.fazendas} no silo`].join(', ');
+  const bonus = r.bonus.fazendas
+    ? `<div class="cartao indicador bonus"><div class="rotulo">${ICONE.repetir}Com a 2ª viagem sem lavagem</div><div class="valor">${reais(r.total.reais)}</div>` +
+      `<div class="detalhe">+${faz(r.bonus.fazendas)}, +${int(maisL)} L, +${reais(maisR)}</div></div>`
+    : `<div class="cartao indicador bonus vazio"><div class="rotulo">${ICONE.repetir}2ª viagem sem lavagem</div><div class="valor">Sem acréscimo</div><div class="detalhe">${motivoSemBonus(r)}</div></div>`;
+  return `<div class="indicadores">` +
+    `<div class="cartao indicador"><div class="rotulo">${ICONE.fazenda}Fazendas atingidas</div><div class="valor">${int(n.fazendas)}</div><div class="detalhe">${partes}</div></div>` +
+    `<div class="cartao indicador"><div class="rotulo">${ICONE.gota}Leite perdido</div><div class="valor">${int(n.litros)} <small>litros</small></div><div class="detalhe">Média de ${int(n.litros / n.fazendas)} L por fazenda</div></div>` +
+    `<div class="cartao indicador"><div class="rotulo">${ICONE.moeda}Prejuízo</div><div class="valor">${reais(n.reais)}</div><div class="detalhe">${reais(base.preco)} por litro</div></div>` +
+    bonus + `</div>`;
+}
+
+function fluxoHTML(r) {
+  const v = r.porVia, c = r.carga;
+  const tanquesNaRota = new Set((base.porCarga.get(c.carga_id) || []).map(x => x.tanque_id)).size;
+  const no = (cor, icone, tipo, id, sub, mais, vol, bonus) =>
+    `<div class="no${bonus ? ' bonus' : ''}" style="--cor:${cor}"><div class="tipo">${icone}${tipo}</div><div class="id">${esc(id)}</div><div class="sub">${sub}</div><div class="mais">${mais}</div><div class="vol">${vol}</div></div>`;
+  const seta = `<div class="seta" aria-hidden="true">${ICONE.seta}</div>`;
+  const mais = x => x.fazendas ? '+' + faz(x.fazendas) : 'Nenhuma a mais';
+  let h = no(COR_VIA.tanque, ICONE.tanque, 'Tanque', r.origem.tanque_id, r.origem.tanque_id.startsWith('TC') ? 'Comunitário' : 'Individual', faz(r.nivel1.fazendas), int(r.nivel1.litros) + ' L') + seta +
+    no(COR_VIA.caminhao, ICONE.caminhao, 'Caminhão', c.caminhao_id, `Carga ${esc(c.carga_id)}, ${c.viagem}ª viagem, ${tanquesNaRota} ${tanquesNaRota === 1 ? 'tanque' : 'tanques'}`, mais(v.caminhao), int(v.caminhao.litros) + ' L') + seta +
+    no(COR_VIA.silo, ICONE.silo, 'Silo', c.silo_id, `Descarga às ${esc(c.hora_descarga)}`, mais(v.silo), int(v.silo.litros) + ' L');
+  for (const s of r.segundas) {
+    h += seta + no(COR_VIA.viagem2, ICONE.repetir, `${s.carga.viagem}ª viagem sem lavagem`, c.caminhao_id, `Carga ${esc(s.carga.carga_id)}`, mais(v.viagem2), int(v.viagem2.litros) + ' L', true) + seta +
+      no(COR_VIA.silo2, ICONE.silo, 'Silo da 2ª viagem', s.carga.silo_id, `Descarga às ${esc(s.carga.hora_descarga)}`, mais(v.silo2), int(v.silo2.litros) + ' L', true);
+  }
+  return `<section class="cartao col-12"><div class="cartao-titulo"><h2>Caminho da contaminação</h2><p>O leite se mistura em cada etapa e só anda para frente</p></div><div class="cartao-corpo"><div class="fluxo">${h}</div></div></section>`;
+}
+
+function distribuicaoHTML(r) {
+  const linhas = [['tanque', 'Tanque (com a origem)', r.nivel1], ['caminhao', 'Caminhão', r.porVia.caminhao], ['silo', 'Silo', r.porVia.silo]];
+  if (r.bonus.fazendas) { linhas.push(['viagem2', '2ª viagem sem lavagem', r.porVia.viagem2]); if (r.porVia.silo2.fazendas) linhas.push(['silo2', 'Silo da 2ª viagem', r.porVia.silo2]); }
+  const total = r.total;
+  const barra = linhas.filter(l => l[2].litros).map(([k, n, x]) => `<span style="width:${(x.litros / total.litros * 100).toFixed(2)}%;background:${COR_VIA[k]}" title="${n}: ${int(x.litros)} L"></span>`).join('');
+  const corpo = linhas.map(([k, n, x]) => `<tr><td><span class="amostra" style="background:${COR_VIA[k]}"></span>${n}</td><td>${int(x.fazendas)}</td><td>${int(x.litros)}</td><td>${reais(x.reais)}</td><td>${pct(x.litros / total.litros * 100)}</td></tr>`).join('');
+  return `<section class="cartao col-5"><div class="cartao-titulo"><h2>Perda por etapa</h2><p>Litros de leite</p></div><div class="cartao-corpo">` +
+    `<div class="pilha" role="img" aria-label="Distribuição dos litros perdidos por etapa">${barra}</div>` +
+    `<div class="rolagem"><table class="legenda"><thead><tr><th>Etapa</th><th>Fazendas</th><th>Litros</th><th>Prejuízo</th><th>Parte</th></tr></thead><tbody>${corpo}` +
+    `<tr><td>Total</td><td>${int(total.fazendas)}</td><td>${int(total.litros)}</td><td>${reais(total.reais)}</td><td>${pct(100)}</td></tr></tbody></table></div></div></section>`;
+}
+
+function siloBlocoHTML(titulo, carga, fila) {
+  const ms = fila.map(x => minutos(x.carga.hora_descarga));
+  const ini = Math.floor(Math.min(...ms) / 60) * 60 - 60, fim = Math.ceil(Math.max(...ms) / 60) * 60 + 60;
+  const pos = m => ((m - ini) / (fim - ini) * 100).toFixed(2);
+  const sujo = minutos(carga.hora_descarga);
+  const passo = (fim - ini) / 60 > 10 ? 120 : 60;
+  let horas = '';
+  for (let m = ini; m <= fim; m += passo) horas += `<span class="marca-hora" style="left:${pos(m)}%">${String(m / 60).padStart(2, '0')}h</span>`;
+  const pontos = fila.map(x => `<span class="ponto ${x.estado}" style="left:${pos(minutos(x.carga.hora_descarga))}%" title="${esc(x.carga.hora_descarga)}, carga ${esc(x.carga.carga_id)}, ${faz(x.fazendas)}"></span>`).join('');
+  const nome = { salva: 'A salvo', suja: 'Carga contaminada', atingida: 'Atingida' };
+  const linhas = fila.map(x => `<tr class="${x.estado}"><td>${esc(x.carga.hora_descarga)}</td><td>${esc(x.carga.carga_id)}</td><td>${esc(x.carga.caminhao_id)}</td><td class="num">${int(x.fazendas)}</td><td class="num">${int(x.litros)}</td>` +
+    `<td><span class="situacao ${x.estado}"><i></i>${nome[x.estado]}</span></td></tr>`).join('');
+  return `<div class="silo-bloco"><div class="silo-nome">${titulo} <span>contaminado a partir das ${esc(carga.hora_descarga)}</span></div>` +
+    `<div class="tempo" aria-hidden="true"><div class="trilho"></div><div class="zona" style="left:${pos(sujo)}%"></div><div class="zona-trilho" style="left:${pos(sujo)}%"></div>${pontos}${horas}</div>` +
+    `<div class="tempo-legenda"><span><i style="background:var(--salvo-marca)"></i>Descarregou antes, a salvo</span><span><i style="background:var(--marca)"></i>Descarregou depois, atingida</span></div>` +
+    `<div class="rolagem"><table class="descargas"><thead><tr><th>Hora</th><th>Carga</th><th>Caminhão</th><th class="num">Fazendas</th><th class="num">Litros</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+}
+
+function silosHTML(r) {
+  let h = siloBlocoHTML(`Silo ${esc(r.carga.silo_id)}`, r.carga, r.filaSilo);
+  for (const s of r.segundas) h += siloBlocoHTML(`Silo ${esc(s.carga.silo_id)} (2ª viagem)`, s.carga, s.filaSilo);
+  return `<section class="cartao col-7"><div class="cartao-titulo"><h2>Descargas no silo em ${dataBR(r.data)}</h2><p>Quem descarregou antes da carga contaminada não perde</p></div><div class="cartao-corpo">${h}</div></section>`;
+}
+
+/* ---- Tabela de fazendas ---- */
+const COLUNAS = [
+  ['fazenda', 'Fazenda', x => x.fazenda_id],
+  ['via', 'Como foi atingida', x => ORDEM_VIA.indexOf(x.via)],
+  ['tanque', 'Tanque', x => x.tanque_id],
+  ['carga', 'Carga', x => x.carga_id],
+  ['litros', 'Litros perdidos', x => x.litros, true],
+  ['reais', 'Prejuízo', x => x.litros, true],
+  ['parte', 'Parte do total', x => x.litros, true],
+];
+function linhasVisiveis(r) {
+  const f = tabela.filtro, q = tabela.busca.trim().toLowerCase();
+  let l = r.lista.filter(x => f === 'todas' || (f === 'tanque' && (x.via === 'origem' || x.via === 'tanque')) || (f === 'bonus' && (x.via === 'viagem2' || x.via === 'silo2')) || x.via === f);
+  if (q) l = l.filter(x => (x.fazenda_id + ' ' + x.nome + ' ' + x.tanque_id + ' ' + x.carga_id).toLowerCase().includes(q));
+  if (tabela.coluna) {
+    const chave = COLUNAS.find(c => c[0] === tabela.coluna)[2];
+    l = [...l].sort((a, b) => { const A = chave(a), B = chave(b); return (A < B ? -1 : A > B ? 1 : 0) * tabela.sentido; });
+  }
+  return l;
+}
+function tabelaHTML(r) {
+  const grupos = [['todas', 'Todas', r.total.fazendas], ['tanque', 'Tanque', r.nivel1.fazendas], ['caminhao', 'Caminhão', r.porVia.caminhao.fazendas], ['silo', 'Silo', r.porVia.silo.fazendas]];
+  if (r.bonus.fazendas) grupos.push(['bonus', '2ª viagem', r.bonus.fazendas]);
+  const chips = grupos.map(([k, n, q]) => `<button type="button" data-filtro="${k}" aria-pressed="${tabela.filtro === k}">${n} (${q})</button>`).join('');
+  const cab = COLUNAS.map(([k, n, , num]) => {
+    const ativo = tabela.coluna === k;
+    return `<th class="${num ? 'num' : ''}"${ativo ? ` aria-sort="${tabela.sentido === 1 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-ordenar="${k}">${n}<span class="ord">${ativo ? (tabela.sentido === 1 ? '▲' : '▼') : '▲'}</span></button></th>`;
+  }).join('');
+  return `<section class="cartao col-12"><div class="ferramentas"><h2>Fazendas atingidas</h2><div class="filtros" role="group" aria-label="Filtrar por etapa">${chips}</div>` +
+    `<label class="busca">${ICONE.busca}<input id="busca" type="search" placeholder="Buscar fazenda, tanque ou carga" aria-label="Buscar na lista" value="${esc(tabela.busca)}"></label></div>` +
+    `<div class="rolagem"><table class="lista"><thead><tr>${cab}</tr></thead><tbody id="corpo"></tbody><tfoot id="pe"></tfoot></table></div>` +
+    `<div class="rodape-tabela"><span id="contagem"></span><button class="secundario" id="exportar" type="button">${ICONE.baixar}Baixar lista em CSV</button></div></section>`;
+}
+function preencherTabela() {
+  const r = atual, l = linhasVisiveis(r), total = r.total.litros;
+  const maior = Math.max(...r.lista.map(x => x.litros));
+  $('corpo').innerHTML = l.length ? l.map(x => `<tr><td><span class="cod">${esc(x.fazenda_id)}</span><span class="nome">${esc(x.nome)}</span></td>` +
+    `<td><span class="via via-${x.via}">${NOME_VIA[x.via]}</span></td><td>${esc(x.tanque_id)}</td><td>${esc(x.carga_id)}</td>` +
+    `<td class="num">${litros(x.litros)}</td><td class="num">${reais(x.litros * base.preco)}</td>` +
+    `<td class="num"><span class="parte">${pct(x.litros / total * 100)}<b><i style="width:${(x.litros / maior * 100).toFixed(1)}%"></i></b></span></td></tr>`).join('')
+    : `<tr><td colspan="7" class="vazio-tabela">Nenhuma fazenda corresponde à busca. Limpe o campo para ver a lista inteira.</td></tr>`;
+  $('pe').innerHTML = r.bonus.fazendas
+    ? `<tr><td colspan="4">Tanque, caminhão e silo: ${faz(r.nivel2.fazendas)}</td><td class="num">${int(r.nivel2.litros)}</td><td class="num">${reais(r.nivel2.reais)}</td><td></td></tr>` +
+      `<tr><td colspan="4">Com a 2ª viagem sem lavagem: ${faz(r.total.fazendas)}</td><td class="num">${int(r.total.litros)}</td><td class="num">${reais(r.total.reais)}</td><td></td></tr>`
+    : `<tr><td colspan="4">Total: ${faz(r.total.fazendas)}</td><td class="num">${int(r.total.litros)}</td><td class="num">${reais(r.total.reais)}</td><td class="num">${pct(100)}</td></tr>`;
+  $('contagem').textContent = `Mostrando ${l.length} de ${r.lista.length} fazendas`;
+}
+
+function desenhar() {
+  const r = atual;
+  $('resultado').innerHTML = cabecalhoHTML(r) + indicadoresHTML(r) + `<div class="grade">${fluxoHTML(r)}${distribuicaoHTML(r)}${silosHTML(r)}${tabelaHTML(r)}</div>`;
+  preencherTabela();
+  $('resultado').hidden = false;
+}
+
+function exportarCSV() {
+  const r = atual, sep = ';';
+  const linhas = [['fazenda_id', 'nome_fazenda', 'como_foi_atingida', 'tanque_id', 'carga_id', 'litros_perdidos', 'prejuizo_reais'].join(sep)]
+    .concat(r.lista.map(x => [x.fazenda_id, x.nome, NOME_VIA[x.via], x.tanque_id, x.carga_id, x.litros.toFixed(1).replace('.', ','), (x.litros * base.preco).toFixed(2).replace('.', ',')].join(sep)));
+  const blob = new Blob(['\uFEFF' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `atingidas_${r.fazendaId}_${r.data}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function rodape() {
+  const l = base.limpeza, casos = conferirCasos(base), todos = casos.every(c => c.ok);
+  $('rodape').innerHTML =
+    `<div><strong>Conferência com o enunciado</strong>${casos.map(c => `${c.evento} ${c.ok ? '<span class="ok">confere</span>' : 'não confere'}`).join(', ')}${todos ? '.' : '. Revise os dados antes de usar o painel.'}</div>` +
+    `<div><strong>Limpeza da base</strong>Descartadas ${int(l.coletasDataImpossivel)} coletas com data impossível, ${int(l.coletasFazendaInexistente)} com fazenda inexistente, ${int(l.cargasSemSilo)} cargas sem silo e ${int(l.fazendasOrfas)} fazendas sem produtor. ${int(l.coletasEmKg)} coletas em quilo convertidas para litro (1 L = 1,032 kg). ${int(l.coletasValidas)} coletas válidas.</div>` +
+    `<div><strong>Conta do prejuízo</strong>Total de litros arredondado ao litro, vezes ${reais(base.preco)}. Por isso a soma das linhas da tabela pode diferir do total em alguns centavos.</div>`;
+}
+
+/* ---- Eventos da tela ---- */
+$('consulta').addEventListener('submit', e => { e.preventDefault(); consultar(normalizarFazenda($('fazenda').value), $('data').value); });
+$('evento').addEventListener('change', e => { const ev = base.eventos.find(x => x.evento_id === e.target.value); if (ev) consultar(ev.fazenda_id, ev.data_deteccao); });
+$('aviso').addEventListener('click', e => { const d = e.target.dataset.ir; if (d) consultar(normalizarFazenda($('fazenda').value), d); });
+$('resultado').addEventListener('click', e => {
+  const alvo = e.target.closest('button'); if (!alvo) return;
+  if (alvo.dataset.filtro) {
+    tabela.filtro = alvo.dataset.filtro;
+    alvo.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === alvo));
+    preencherTabela();
+  } else if (alvo.dataset.ordenar) {
+    const k = alvo.dataset.ordenar;
+    if (tabela.coluna === k) tabela.sentido = -tabela.sentido; else { tabela.coluna = k; tabela.sentido = ['litros', 'reais', 'parte'].includes(k) ? -1 : 1; }
+    document.querySelectorAll('.lista thead th').forEach(th => {
+      const b = th.querySelector('button'), ativo = b.dataset.ordenar === k;
+      if (ativo) th.setAttribute('aria-sort', tabela.sentido === 1 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+      b.querySelector('.ord').textContent = ativo && tabela.sentido === -1 ? '▼' : '▲';
+    });
+    preencherTabela();
+  } else if (alvo.id === 'exportar') exportarCSV();
+});
+$('resultado').addEventListener('input', e => { if (e.target.id === 'busca') { tabela.busca = e.target.value; preencherTabela(); } });
+$('imprimir').addEventListener('click', () => window.print());
+$('tema').addEventListener('click', () => {
+  const raiz = document.documentElement;
+  const escuro = raiz.dataset.theme ? raiz.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  raiz.dataset.theme = escuro ? 'light' : 'dark';
+});
+
+preencherControles(); rodape();
+consultar(base.eventos[0].fazenda_id, base.eventos[0].data_deteccao);
+</script>
+</body>
+</html>

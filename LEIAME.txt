@@ -1,0 +1,44 @@
+RASTREIO DE CONTAMINAÇÃO - Quem mais perdeu o leite (Projeto 1, A3)
+
+COMO RODAR
+  Dê dois cliques em quem-perdeu-o-leite.html. Abre no navegador (Chrome, Edge, Firefox).
+  Não precisa instalar nada nem ter internet: dados, código e fonte estão dentro do arquivo.
+
+COMO USAR
+  Informe a fazenda (ex.: F0150) e a data da coleta e clique em Rastrear,
+  ou escolha um dos 35 eventos registrados.
+  Na lista de fazendas dá para filtrar por etapa, buscar, ordenar clicando no
+  cabeçalho e baixar o resultado em CSV. O botão Tema alterna claro e escuro.
+
+ONDE ESTÁ O CÓDIGO (pasta codigo/)
+  rastreamento.js  O algoritmo. Duas funções importam:
+                     montarBase  lê os CSVs, limpa a base e monta os índices
+                     rastrear    recebe fazenda e data e devolve as fazendas atingidas
+  painel.html      A tela: consulta, indicadores, caminho, silo e tabela.
+  montar.py        Junta os arquivos acima com os CSVs e gera quem-perdeu-o-leite.html.
+  archivo.woff2    Fonte Archivo (licença SIL Open Font License), embutida no painel.
+
+COMO GERAR DE NOVO A PARTIR DOS CSVs (só se a base ou o código mudar)
+  Precisa de Python 3. Na pasta codigo/:
+      python montar.py CAMINHO_DA_PASTA_COM_OS_CSVS
+  A pasta deve ter fazendas.csv, cargas.csv, coletas.csv,
+  eventos_antibiotico.csv e parametros.csv.
+
+O QUE O ALGORITMO FAZ
+  1. Tanque:   todas as fazendas que entregaram no mesmo tanque, no mesmo dia.
+  2. Caminhão: todas as fazendas cuja coleta foi na mesma carga.
+  3. Silo:     todas as fazendas das cargas que descarregaram no mesmo silo, no mesmo dia,
+               a partir da hora de descarga da carga contaminada. As anteriores estão a salvo.
+  Bônus:       viagem seguinte do mesmo caminhão no dia, sem lavagem, e o silo onde ela descarregou.
+  Prejuízo:    total de litros arredondado ao litro x preco_base_litro (parametros.csv).
+
+LIMPEZA DA BASE (feita em montarBase)
+  D3  coletas com data impossível: descartadas (160)
+  D4  coletas de fazenda inexistente (140), cargas sem silo (40), fazendas sem produtor (12): descartadas
+  D5  coletas em KG: convertidas para litro, 1 L = 1,032 kg (380)
+
+CONFERÊNCIA
+  E001  F0150  01/03/2026  22 fazendas  32.977 L  R$ 80.793,65
+  E002  F0202  03/03/2026  29 fazendas  38.875 L  R$ 95.243,75
+  E003  F0471  05/03/2026  16 fazendas  23.592 L  R$ 57.800,40
+  O próprio painel refaz essa conferência a cada abertura e mostra o resultado no rodapé.
